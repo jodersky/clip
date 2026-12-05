@@ -189,7 +189,7 @@ private class macros(using val qctx: Quotes):
             )
 
           // TODO: don't use clip.derivation.default here, but instead use the
-          // API trait pattern
+          // config trait pattern
           val eagers = clip.derivation.default.eagerParams(
             ${ Expr(root) },
             Option(${ info.version })

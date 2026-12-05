@@ -152,7 +152,7 @@ private def mainImpl(using
         s"container must be a command or group that takes Unit context"
       )
 
-/** An API trait is used to contain "globally configurable" aspects of the
+/** A config trait is used to contain "globally configurable" aspects of the
   * command derivation system. It is only intended to be extended by advanced
   * users who want to customize the behavior of the derivation system.
   *

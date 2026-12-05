@@ -40,7 +40,7 @@ on Linux and macOS, x86_64 and arm64.
   - [Launching applications](#launching-applications)
   - [Progress bars](#progress-bars)
   - [User directories](#user-directories)
-- [Custom API traits](#custom-api-traits)
+- [Custom config traits](#custom-config-traits)
 
 > [!NOTE]
 > the examples shown here assume that the example code can be run as
@@ -125,7 +125,7 @@ help you build *complete* terminal apps.
 
 [include:utils-userdirs]
 
-### Custom API traits
+### Custom config traits
 
 [include:apitraits]
 
@@ -151,9 +151,9 @@ Clip is architected around 3 layers:
    until calling a final command's function. This layer is contained in the
    `clip.dispatch` package.
 
-3. A meta-programming layer, which defines API traits, annotations and macros to
-   construct layer 2 commands based on Scala syntax, and looks up readers. This
-   layer is contained in the `clip.derivation` package.
+3. A meta-programming layer, which defines config traits, annotations and macros
+   to construct layer 2 commands based on Scala syntax, and looks up readers.
+   This layer is contained in the `clip.derivation` package.
 
 Any frequently used values and types are exported into the root `clip` package.
 

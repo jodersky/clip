@@ -99,7 +99,7 @@ on Linux and macOS, x86_64 and arm64.
   - [Launching applications](#launching-applications)
   - [Progress bars](#progress-bars)
   - [User directories](#user-directories)
-- [Custom API traits](#custom-api-traits)
+- [Custom config traits](#custom-config-traits)
 
 > [!NOTE]
 > the examples shown here assume that the example code can be run as
@@ -400,7 +400,7 @@ run with --help for more information
 
 If you find yourself needing to define readers for many custom types, in
 various parts of your codebase, you may want to check out the section about
-"[API traits](#custom-api-traits)".
+"[config traits](#custom-config-traits)".
 
 
 #### Eager parameters
@@ -1214,16 +1214,16 @@ clip.userdirs("myapp").runtime
 
 
 
-### Custom API traits
+### Custom config traits
 
 Earlier we saw how to create custom parameter readers for new types. But what
 if you want to create a reader for a type that a) you don't control, and b)
 you don't want to have `import givens` all over your code? Or what if you
-want to change the way a built-in type is read? This is where API traits come
-in.
+want to change the way a built-in type is read? This is where config traits
+come in.
 
-You can think of API traits as a way to "globally" configure what readers are
-to be used throughout your application, without having to import them
+You can think of config traits as a way to "globally" configure what readers
+are to be used throughout your application, without having to import them
 everywhere.
 
 The way it works is the following:
@@ -1232,13 +1232,13 @@ The way it works is the following:
 2. you define the readers you want to use in that object
 3. you use that object instead of `clip` in your argument annotations
 
-Here is an example of how to use API traits to change the path reader to only
-accept absolute paths (starting with a /).
+Here is an example of how to use config traits to change the path reader to
+only accept absolute paths (starting with a /).
 
 
 ```scala
-// this is the object that implements the API trait, you'd typically define this
-// once for your whole application
+// this is the object that implements the config trait, you'd typically define
+// this once for your whole application
 object mycli extends clip.derivation.Api:
 
   // here we override the path reader to only accept absolute paths (the default
@@ -1297,9 +1297,9 @@ Clip is architected around 3 layers:
    until calling a final command's function. This layer is contained in the
    `clip.dispatch` package.
 
-3. A meta-programming layer, which defines API traits, annotations and macros to
-   construct layer 2 commands based on Scala syntax, and looks up readers. This
-   layer is contained in the `clip.derivation` package.
+3. A meta-programming layer, which defines config traits, annotations and macros
+   to construct layer 2 commands based on Scala syntax, and looks up readers.
+   This layer is contained in the `clip.derivation` package.
 
 Any frequently used values and types are exported into the root `clip` package.
 

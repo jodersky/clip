@@ -44,4 +44,4 @@ run with --help for more information
 
 // If you find yourself needing to define readers for many custom types, in
 // various parts of your codebase, you may want to check out the section about
-// "[API traits](#custom-api-traits)".
+// "[config traits](#custom-config-traits)".
