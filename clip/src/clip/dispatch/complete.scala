@@ -32,12 +32,14 @@ def complete(
 
   // the context passed to the command at each level
   val contexts = collection.mutable.ArrayBuffer[Any](())
-  for i <- 0 until last do
+  var i = 0
+  while i < last do
     val cmd = parsed.levels(i).command.asInstanceOf[Command[Any, ?]]
     val chain = parsed.levels.take(i + 1).map(_.command)
     cmd.invoke(chain, contexts(i), parsed.args(i)) match
       case InvocationResult.Success(value) => contexts += value
       case _                               => return Completions()
+    i += 1
 
   completeLast(parsed.levels(last), contexts.toSeq, partial)
 end complete

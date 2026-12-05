@@ -57,7 +57,9 @@ def invoke(
     args: Iterable[String],
     stderr: java.io.PrintStream = System.err
 ): Int =
-  for code <- completeIfRequested(command, stderr) do return code
+  completeIfRequested(command, stderr) match
+    case None       => // not a completion request, continue
+    case Some(code) => return code
 
   val (chain, result) = invokeRaw(command, (), args, stderr)
   val c = Colorizer(stderr)
@@ -174,8 +176,9 @@ def invokeRaw[Ctx](
   val chain = ListBuffer.empty[Command[?, ?]]
   var ctx: Any = context
 
-  for (level, i) <- parsed.levels.zipWithIndex do
-    val current = level.command.asInstanceOf[Command[Any, ?]]
+  var i = 0
+  while i < parsed.levels.length do
+    val current = parsed.levels(i).command.asInstanceOf[Command[Any, ?]]
     val args = parsed.args(i)
     chain += current
 
@@ -187,14 +190,16 @@ def invokeRaw[Ctx](
         case EagerResult.Continue =>
 
     parsed.error match
-      case Some((`i`, err)) => return (chain, err)
-      case _                =>
+      case Some((level, err)) if level == i => return (chain, err)
+      case _                                =>
 
     current.invoke(chain.toSeq, ctx, args) match
       case InvocationResult.Success(v) if !current.terminal =>
         ctx = v
       case result =>
         return (chain, result)
+
+    i += 1
 
   sys.error("unreachable")
 end invokeRaw

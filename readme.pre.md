@@ -18,7 +18,7 @@ You can include it directly from maven central:
 mvn"io.crashbox::clip::0.1.1"
 ```
 
-It relies on `os-lib`. JDK 21 or greater is required. Certain features only work
+It relies on `os-lib`. JDK 25 or greater is required. Certain features only work
 on Linux and macOS, x86_64 and arm64.
 
 ## Feature tour
@@ -196,6 +196,21 @@ Here are a few other options to check out:
   similar.
 
 ## Changes
+
+- 0.4.0 2026-12-05
+
+  - Optional values for named parameters: a parameter of type `Boolean | T`
+    can be given as `--jobs` (`true`) or `--jobs=4`
+  - Global parameters: a named parameter marked with
+    `@clip.arg(global = true)` is also accepted after the subcommands of the
+    command which declares it, e.g. `app fetch url --verbose`
+  - Parameters and commands can be grouped into custom sections in help
+    messages, with the `section` option of `@clip.arg`, `@clip.command` and
+    `@clip.group`
+  - Shell completion is computed by the application itself, using the same
+    parser as when running commands.
+  - Upgrade to Scala 3.9.0 and Scala Native 0.5.13
+  - Require JDK 25 or greater (previously 21)
 
 - 0.3.0 2026-11-11
 

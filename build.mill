@@ -19,7 +19,7 @@ trait UtestModule extends ScalaModule with TestModule:
   def mvnDeps = Seq(thirdparty.utest)
 
 trait Publish extends PublishModule:
-  def publishVersion = "0.3.0"
+  def publishVersion = "0.4.0"
   def pomSettings = PomSettings(
     description = "A Scala library for building command line interfaces",
     organization = "io.crashbox",
@@ -34,7 +34,7 @@ trait Publish extends PublishModule:
 object readers extends Module:
   trait ReadersModule extends ScalaModule with ScalafmtModule with Publish:
     def scalaVersion = scala3
-    def scalacOptions = Seq("-deprecation", "-feature", "-release", "21")
+    def scalacOptions = Seq("-deprecation", "-feature", "-release", "25")
     def artifactName = "clip-readers"
     def mvnDeps = Seq(thirdparty.oslib)
     def moduleDir = super.moduleDir / os.up
@@ -51,7 +51,7 @@ object clip extends Module:
   trait ClipModule extends ScalaModule with ScalafmtModule with Publish:
     def moduleDir = super.moduleDir / os.up
     def scalaVersion = scala3
-    def scalacOptions = Seq("-deprecation", "-feature", "-release", "21")
+    def scalacOptions = Seq("-deprecation", "-feature", "-release", "25")
     def artifactName = "clip"
     def mvnDeps = Seq(
       thirdparty.oslib
