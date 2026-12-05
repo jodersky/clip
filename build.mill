@@ -1,9 +1,10 @@
-//| mill-version: 1.1.7
+//| mill-version: 1.4.1
+//| mill-jvm-version: 25
 
 import mill._, scalalib._, scalajslib._, scalanativelib._, scalafmt._, publish._
 
-val scala3 = "3.8.4"
-val scalaNative = "0.5.12"
+val scala3 = "3.9.0"
+val scalaNative = "0.5.13"
 
 object thirdparty:
   val oslib = mvn"com.lihaoyi::os-lib::0.11.8"
@@ -62,7 +63,10 @@ object clip extends Module:
     // it's enough to check macros for only one configuration
     def scalacOptions = super.scalacOptions() ++ Seq("-Xcheck-macros")
 
-    object test extends ScalaTests with UtestModule
+    object test extends ScalaTests with UtestModule:
+      // clip uses the foreign function API on the JVM, for which java warns
+      // unless native access is enabled
+      def forkArgs = Seq("--enable-native-access=ALL-UNNAMED")
 
   object native extends ClipModule with ScalaNativeModule:
     def sourcesFolders = Seq("src", "src-native")
@@ -117,6 +121,8 @@ object nativeexamples extends Module:
 object examples extends Module:
   trait ExampleApp extends ScalaModule:
     def moduleDeps = Seq(clip.jvm)
+    // see clip.jvm.test; also applies to the `assembly` launcher script
+    def forkArgs = Seq("--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow")
     def scalaVersion = scala3
     def sources = Task.Sources(moduleDir)
     def exampleSource = Task.Source(moduleDir / "app.scala")
@@ -138,12 +144,7 @@ object examples extends Module:
           stdout = os.Pipe,
           stderr = os.Pipe,
           mergeErrIntoOut = true,
-          check = false,
-          env = Map(
-            // suppress warnings on java 25 about illegal reflective access (TODO:
-            // remove once we upgrade to a newer scala version with fixed warnings)
-            "JAVA_OPTS" -> "--enable-native-access=ALL-UNNAMED --illegal-native-access=allow  --sun-misc-unsafe-memory-access=allow"
-          )
+          check = false
         )
 
         val output = result.out.text()
