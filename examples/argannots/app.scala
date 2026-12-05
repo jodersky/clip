@@ -27,7 +27,7 @@ count: 3, name1: Alice, name2: Bob
 
 /* usage snippet
 $ ./app Alice
-missing required argument: '--name2'
+missing required argument: --name2
 run with --help for more information
 */
 

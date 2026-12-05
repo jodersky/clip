@@ -58,19 +58,19 @@ count: 2, flag: false, name1: Alice, name2: Bob
 
 /* usage snippet
 $ ./app Alice --flag
-missing required argument: 'name2'
+missing required argument: name2
 run with --help for more information
 */
 
 /* usage snippet
 $ ./app Alice Bob Charlie
-unknown argument: 'Charlie'
+unknown argument: Charlie
 run with --help for more information
 */
 
 /* usage snippet
 $ ./app --count=oops Alice Bob
-invalid value for '--count': 'oops' is not an integral number
+invalid value for --count: 'oops' is not an integral number
 run with --help for more information
 */
 

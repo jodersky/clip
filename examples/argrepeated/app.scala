@@ -26,7 +26,7 @@ names: Alice, Bob, Charlie, extra: Alpha, Bravo, Charlie
 
 /* usage snippet
 $ ./app --name=Alice A B --name=Bob --name=Charlie Charlie --Delta
-unknown argument: '--Delta'
+unknown argument: --Delta
 run with --help for more information
 */
 

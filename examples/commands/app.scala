@@ -40,7 +40,7 @@ Listing items (limiting to 5)
 // will fail
 /* usage snippet
 $ ./app update --limit 5
-unknown argument: '--limit'
+unknown argument: --limit
 run with --help for more information
 */
 
@@ -48,7 +48,7 @@ run with --help for more information
 // automatically. Similarity detection is based on the Jaro-Winkler distance algorithm
 /* usage snippet
 $ ./app l
-unknown command: 'l'
+unknown command: l
 run with --help for more information
 similar commands:
   list

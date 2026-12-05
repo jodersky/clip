@@ -49,7 +49,7 @@ Other options:
 
 /* usage snippet
 $ ./app --count=oops
-missing required argument: 'name'
-invalid value for '--count': 'oops' is not an integral number
+missing required argument: name
+invalid value for --count: 'oops' is not an integral number
 run with --help for more information
 */

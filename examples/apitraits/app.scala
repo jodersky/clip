@@ -44,7 +44,7 @@ def main(args: Array[String]): Unit = clip.main(this, args)
 
 /* usage snippet
 $ ./app foo/bar
-invalid value for 'path': foo/bar is not an absolute path
+invalid value for path: foo/bar is not an absolute path
 run with --help for more information
 */
 

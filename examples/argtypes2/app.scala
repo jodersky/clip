@@ -38,7 +38,7 @@ Log level set to: 2
 
 /* usage snippet
 $ ./app verbose
-invalid value for 'level': invalid log level: 'verbose'. Valid levels are: debug, info, warn, error
+invalid value for level: invalid log level: 'verbose'. Valid levels are: debug, info, warn, error
 run with --help for more information
 */
 

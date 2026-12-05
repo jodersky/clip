@@ -63,8 +63,8 @@ In case of errors, it prints a summary of what is wrong:
 
 ```
 $ ./app --count=oops
-missing required argument: 'name'
-invalid value for '--count': 'oops' is not an integral number
+missing required argument: name
+invalid value for --count: 'oops' is not an integral number
 run with --help for more information
 ```
 
@@ -174,21 +174,21 @@ arguments, and invalid argument.
 
 ```
 $ ./app Alice --flag
-missing required argument: 'name2'
+missing required argument: name2
 run with --help for more information
 ```
 
 
 ```
 $ ./app Alice Bob Charlie
-unknown argument: 'Charlie'
+unknown argument: Charlie
 run with --help for more information
 ```
 
 
 ```
 $ ./app --count=oops Alice Bob
-invalid value for '--count': 'oops' is not an integral number
+invalid value for --count: 'oops' is not an integral number
 run with --help for more information
 ```
 
@@ -229,7 +229,7 @@ count: 3, name1: Alice, name2: Bob
 
 ```
 $ ./app Alice
-missing required argument: '--name2'
+missing required argument: --name2
 run with --help for more information
 ```
 
@@ -293,7 +293,7 @@ start with a `-` or `--`.
 
 ```
 $ ./app --name=Alice A B --name=Bob --name=Charlie Charlie --Delta
-unknown argument: '--Delta'
+unknown argument: --Delta
 run with --help for more information
 ```
 
@@ -394,7 +394,7 @@ Log level set to: 2
 
 ```
 $ ./app verbose
-invalid value for 'level': invalid log level: 'verbose'. Valid levels are: debug, info, warn, error
+invalid value for level: invalid log level: 'verbose'. Valid levels are: debug, info, warn, error
 run with --help for more information
 ```
 
@@ -541,7 +541,7 @@ will fail
 
 ```
 $ ./app update --limit 5
-unknown argument: '--limit'
+unknown argument: --limit
 run with --help for more information
 ```
 
@@ -550,7 +550,7 @@ automatically. Similarity detection is based on the Jaro-Winkler distance algori
 
 ```
 $ ./app l
-unknown command: 'l'
+unknown command: l
 run with --help for more information
 similar commands:
   list
@@ -1264,7 +1264,7 @@ def main(args: Array[String]): Unit = clip.main(this, args)
 
 ```
 $ ./app foo/bar
-invalid value for 'path': foo/bar is not an absolute path
+invalid value for path: foo/bar is not an absolute path
 run with --help for more information
 ```
 

@@ -65,29 +65,29 @@ def invoke(
     case InvocationResult.ParamError(missing, unknown, invalid) =>
       if unknown.nonEmpty then
         stderr.println(
-          s"${c.error("unknown argument")}: ${c.quoted(unknown.head)}"
+          s"${c.error("unknown argument")}: ${c.highlight(unknown.head)}"
         )
         for h <- wrongLevelHint(chain.toSeq, unknown.head, c) do
           stderr.println(h)
       else
         for name <- missing do
           stderr.println(
-            s"${c.error("missing required argument")}: ${c.quoted(name)}"
+            s"${c.error("missing required argument")}: ${c.highlight(name)}"
           )
         for (name, reason) <- invalid do
           stderr.println(
-            s"${c.error("invalid value")} for ${c.quoted(name)}: $reason"
+            s"${c.error("invalid value")} for ${c.highlight(name)}: $reason"
           )
       hint()
       2
     case InvocationResult.MissingCommand() =>
       stderr.println(
-        s"${c.error("missing subcommand")} for command ${c.quoted(chain.last.name)}"
+        s"${c.error("missing subcommand")} for command ${c.highlight(chain.last.name)}"
       )
       hint()
       2
     case InvocationResult.UnknownCommand(commandName) =>
-      stderr.println(s"${c.error("unknown command")}: ${c.quoted(commandName)}")
+      stderr.println(s"${c.error("unknown command")}: ${c.highlight(commandName)}")
       hint()
       val similar = clip.util.text.jaroWinklerClosest(
         commandName,
@@ -119,15 +119,15 @@ private def wrongLevelHint(
   if !arg.startsWith("-") then return None
   val name = arg.takeWhile(_ != '=')
   def accepts(cmd: Command[?, ?]) = cmd.params.exists(_.names.contains(name))
-  def path(cmds: Seq[Command[?, ?]]) = c.quoted(cmds.map(_.name).mkString(" "))
+  def path(cmds: Seq[Command[?, ?]]) = c.highlight(cmds.map(_.name).mkString(" "))
 
   // closest parent first
   val parent = chain.indices.init.reverse.find(i => accepts(chain(i)))
   parent match
     case Some(i) =>
       Some(
-        s"hint: ${c.quoted(name)} is an option of ${path(chain.take(i + 1))}; " +
-          s"place it before ${c.quoted(chain(i + 1).name)}"
+        s"hint: ${c.highlight(name)} is an option of ${path(chain.take(i + 1))}; " +
+          s"place it before ${c.highlight(chain(i + 1).name)}"
       )
     case None =>
       // search subcommands, breadth-first so that the shortest paths come first
@@ -143,7 +143,7 @@ private def wrongLevelHint(
       else
         val shown = found.take(3).map(path).mkString(", ")
         val more = if found.length > 3 then ", ..." else ""
-        Some(s"hint: ${c.quoted(name)} is an option of $shown$more")
+        Some(s"hint: ${c.highlight(name)} is an option of $shown$more")
 
 /** Traverse the command trie, invoking commands as we go down.
   *
@@ -243,7 +243,7 @@ private class Colorizer(out: java.io.PrintStream):
   def literal(s: String) = sgr("36")(s) // cyan
   def placeholder(s: String) = sgr("32")(s) // green
   def error(s: String) = sgr("1;31")(s) // bold, red
-  def quoted(s: String) = sgr("33")(s"'$s'") // yellow
+  def highlight(s: String) = sgr("33")(s) // yellow
   def dim(s: String) = sgr("2")(s) // faint
 
 def usage2(
