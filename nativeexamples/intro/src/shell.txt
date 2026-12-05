@@ -10,11 +10,14 @@ Usage: main [options] path
 
 This is an example app. It shows how a command line interface can be generated from various kinds of method parameters.
 
-Options:
-  --color <mode>        Set color mode (auto, always, never)
-  --completion <shell>  Generate shell completion script
-  --help                Show help message
-  --secure              this is a flag
-  --server <string>     a sample named parameter
 Positional arguments:
   path                  a positional parameter
+
+Options:
+  --server <string>     a sample named parameter
+  --secure              this is a flag
+  --help                Show help message
+
+Other options:
+  --color <mode>        Set color mode (auto, always, never)
+  --completion <shell>  Generate shell completion script

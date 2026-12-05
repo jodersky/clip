@@ -46,13 +46,16 @@ Usage: hello [options] name
 
 Simple program that greets NAME for a total of COUNT times.
 
-Options:
-  --color <mode>        Set color mode (auto, always, never)
-  --completion <shell>  Generate shell completion script
-  --count <integer>     Number of greetings
-  --help                Show help message
 Positional arguments:
   name                  Your name
+
+Options:
+  --count <integer>     Number of greetings
+  --help                Show help message
+
+Other options:
+  --color <mode>        Set color mode (auto, always, never)
+  --completion <shell>  Generate shell completion script
 ```
 
 In case of errors, it prints a summary of what is wrong:
@@ -237,20 +240,24 @@ Usage: foo [options] name1
 
 A simple clip application
 
-Options:
-  --color <mode>         Set color mode (auto, always, never)
-  --completion <shell>   Generate shell completion script
-  -c, --count <integer>  Number of times to repeat
-  --help                 Show help message
-  --name2 <string>       Second name to greet. Notice the use of -- here, making
-                          it a named parameter.
 Positional arguments:
   name1                  First name to greet
+
+Options:
+  -c, --count <integer>  Number of times to repeat
+  --name2 <string>       Second name to greet. Notice the use of -- here, making
+                          it a named parameter.
+  --help                 Show help message
+
+Other options:
+  --color <mode>         Set color mode (auto, always, never)
+  --completion <shell>   Generate shell completion script
 ```
 
 Notice the that the help message reflects the custom names and descriptions.
-It also includes some additional options which we have not defined ourselves,
-such as `--color` and `--completion`. We'll get into these a bit later.
+It also includes some additional options which we have not defined ourselves:
+`--help`, as well as `--color` and `--completion`. We'll get into these a bit
+later.
 
 
 #### Repeated parameters

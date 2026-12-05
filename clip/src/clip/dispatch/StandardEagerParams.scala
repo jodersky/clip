@@ -46,7 +46,8 @@ object StandardEagerParams:
       names = Seq("--completion"),
       help = "Generate shell completion script",
       argName = Some("shell"),
-      repeats = false
+      repeats = false,
+      section = Param.SecondarySection
     ),
     (chain, ctx, args) =>
       val completionArgs = args("--completion")
@@ -84,7 +85,8 @@ object StandardEagerParams:
       help = "Set color mode (auto, always, never)",
       argName = Some("mode"),
       repeats = false,
-      completer = clip.Completer.OneOf(Seq("auto", "always", "never"))
+      completer = clip.Completer.OneOf(Seq("auto", "always", "never")),
+      section = Param.SecondarySection
     ),
     (chain, ctx, args) =>
       val colorArgs = args("--color")

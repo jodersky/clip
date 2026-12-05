@@ -57,3 +57,72 @@ object DispatchTest extends TestSuite:
         unknown = Seq("extra")
       ))
       assert(testInvoke(cmd, List("unknown")) == InvocationResult.UnknownCommand("unknown"))
+      // an unknown option on a group is reported as such, not as a command
+      assert(testInvoke(cmd, List("--foo", "sub1")) == InvocationResult.ParamError(
+        unknown = Seq("--foo")
+      ))
+
+    test("help lists entries in declaration order, grouped by section"):
+      def cmd(name: String, section: String = "") = Command(
+        name = name,
+        help = s"$name help",
+        invoke = (_, _, _) => InvocationResult.Success(()),
+        section = section
+      )
+      val children = List(
+        cmd("zeta"),
+        cmd("gc", "Maintenance"),
+        cmd("alpha"),
+        cmd("fsck", "Maintenance")
+      )
+      val root = Command(
+        name = "app",
+        listChildren = () => children,
+        params = List(
+          Param(List("input"), help = "input help"),
+          Param(List("--zz"), help = "zz help"),
+          Param(List("--net"), help = "net help", section = "Network"),
+          Param(List("--aa"), argName = None, help = "aa help"),
+          Param(
+            List("--color"),
+            help = "color help",
+            section = Param.SecondarySection
+          ),
+          Param(List("--help"), argName = None, help = "help help")
+        ),
+        invoke = (_, _, _) => InvocationResult.Success(()),
+        terminal = false
+      )
+
+      val buffer = java.io.ByteArrayOutputStream()
+      val out = java.io.PrintStream(buffer)
+      clip.dispatch.help2(out, root, Seq("app"))
+      out.flush()
+
+      val expected =
+        """|Usage: app [options] input <command> [<args>...]
+           |
+           |Commands:
+           |  zeta             zeta help
+           |  alpha            alpha help
+           |
+           |Maintenance:
+           |  gc               gc help
+           |  fsck             fsck help
+           |
+           |Positional arguments:
+           |  input            input help
+           |
+           |Options:
+           |  --zz <value>     zz help
+           |  --aa             aa help
+           |  --help           help help
+           |
+           |Network:
+           |  --net <value>    net help
+           |
+           |Other options:
+           |  --color <value>  color help
+           |""".stripMargin
+      val actual = buffer.toString().linesIterator.mkString("\n", "\n", "\n").tail
+      assert(actual == expected)

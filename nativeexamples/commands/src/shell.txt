@@ -13,3 +13,22 @@ result is: 2.0
 
 $ app op --factor 3 multiply 2
 result is: 6.0
+
+$ app op multiply 2 --factor 3
+unknown argument: '--factor'
+hint: '--factor' is an option of 'app op'; place it before 'multiply'
+run with --help for more information
+
+$ app op --color never show-factor
+unknown argument: '--color'
+hint: '--color' is an option of 'app'; place it before 'op'
+run with --help for more information
+
+$ app --factor 3 op multiply 2
+unknown argument: '--factor'
+hint: '--factor' is an option of 'app op'
+run with --help for more information
+
+$ app --bogus op
+unknown argument: '--bogus'
+run with --help for more information

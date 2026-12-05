@@ -16,12 +16,16 @@ import clip.derivation.ReadResult
   *   An optional version string for the command
   * @param eagers
   *   An optional list of eager parameters to add to this command
+  * @param section
+  *   The section under which this command is listed in its parent's help
+  *   message. Commands without a section are listed under "Commands".
   */
 class command(
     name: String = null,
     help: String = "",
     version: String = null,
-    eagers: Seq[clip.dispatch.EagerParam] = Seq()
+    eagers: Seq[clip.dispatch.EagerParam] = Seq(),
+    section: String = ""
 ) extends StaticAnnotation
 
 /** A group can be used to pass a context into other commands
@@ -36,13 +40,17 @@ class command(
   *   An optional list of eager parameters to add to this group
   * @param subcommands
   *   An optional list of subcommands to add to this group
+  * @param section
+  *   The section under which this group is listed in its parent's help
+  *   message. Commands without a section are listed under "Commands".
   */
 class group(
     name: String = null,
     help: String = "",
     version: String = null,
     eagers: Seq[clip.dispatch.EagerParam] = Seq(),
-    subcommands: Seq[Command[?, ?]] = Seq()
+    subcommands: Seq[Command[?, ?]] = Seq(),
+    section: String = ""
 ) extends StaticAnnotation
 
 /** Annotate a parameter with `@context()` to indicate that its value should be
@@ -213,6 +221,10 @@ trait Api extends ReaderApi with clip.completion.CompletionApi:
     *   An optional custom completion function for this argument. If not
     *   provided, a default completion function based on the argument type will
     *   be used.
+    * @param section
+    *   The section under which this argument is listed in help messages.
+    *   Arguments without a section are listed under "Options" or "Positional
+    *   arguments".
     */
   case class arg(
       name: String,
@@ -220,7 +232,8 @@ trait Api extends ReaderApi with clip.completion.CompletionApi:
       help: String = "",
       repeats: Boolean = false,
       reader: Reader[?] = null, // override reader
-      completer: clip.completion.Completer = null // override completer
+      completer: clip.completion.Completer = null, // override completer
+      section: String = ""
   ) extends StaticAnnotation
 
   def parseSingleParam[P](

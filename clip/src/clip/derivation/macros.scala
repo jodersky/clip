@@ -93,6 +93,7 @@ private class macros(using val qctx: Quotes):
       version: Expr[String],
       eagers: Expr[Seq[clip.dispatch.EagerParam]],
       subcommands: Expr[Seq[Command[?, ?]]],
+      section: Expr[String],
       // non-annotation fields
       isGroup: Boolean,
       methodSymbol: Symbol,
@@ -103,11 +104,12 @@ private class macros(using val qctx: Quotes):
   )
 
   def commandInfosForAnnot(method: Symbol, annot: Term): CommandInfo =
-    val (name0, help, version, eagers, subs, isGroup) = annot.asExpr match
-      case '{ command($name, $help, $version, $eagers) } =>
-        (name, help, version, eagers, '{ Seq() }, false)
-      case '{ group($name, $help, $version, $eagers, $subs) } =>
-        (name, help, version, eagers, subs, true)
+    val (name0, help, version, eagers, subs, section, isGroup) =
+      annot.asExpr match
+        case '{ command($name, $help, $version, $eagers, $section) } =>
+          (name, help, version, eagers, '{ Seq() }, section, false)
+        case '{ group($name, $help, $version, $eagers, $subs, $section) } =>
+          (name, help, version, eagers, subs, section, true)
 
     // Note 1: we can't call `valueOrAbort` directly on the name expression
     // and compare with null, because a default parameter will not be inlined,
@@ -138,6 +140,7 @@ private class macros(using val qctx: Quotes):
           version = version,
           eagers = eagers,
           subcommands = subs,
+          section = section,
           isGroup = isGroup,
           methodSymbol = method,
           ctxType = TypeRepr.of[ctxType],
@@ -167,15 +170,23 @@ private class macros(using val qctx: Quotes):
     (info.ctxType.asType, info.returnType.asType) match
       case ('[ctxType], '[resType]) =>
         '{
-          val children: Map[String, Command[resType, ?]] =
-            (
-              ${ info.subcommands }.asInstanceOf[Seq[Command[resType, ?]]] ++
-                ${
-                  Expr.ofSeq(
-                    generatedChildren.map(_.asExprOf[Command[resType, ?]])
-                  )
-                }
-            ).map(cmd => cmd.name -> cmd).toMap
+          // an insertion-ordered map, so that commands are listed in the
+          // order they were declared
+          val children
+              : scala.collection.immutable.VectorMap[String, Command[
+                resType,
+                ?
+              ]] =
+            scala.collection.immutable.VectorMap.from(
+              (
+                ${ info.subcommands }.asInstanceOf[Seq[Command[resType, ?]]] ++
+                  ${
+                    Expr.ofSeq(
+                      generatedChildren.map(_.asExprOf[Command[resType, ?]])
+                    )
+                  }
+              ).map(cmd => cmd.name -> cmd)
+            )
 
           // TODO: don't use clip.derivation.default here, but instead use the
           // API trait pattern
@@ -206,12 +217,14 @@ private class macros(using val qctx: Quotes):
                           else Expr(false)
                         },
                         help = ${ arg.help },
-                        completer = ${ arg.completer }
+                        completer = ${ arg.completer },
+                        section = ${ arg.section }
                       )
                     }
               )
             } ++ eagers.map(_._1),
             terminal = ${ Expr(!info.isGroup) },
+            section = ${ info.section },
             invoke = ${ info.invoke.asExprOf[Invoke[ctxType, resType]] },
             eagerInvokes = eagers.map(_._2)
           )
@@ -229,7 +242,8 @@ private class macros(using val qctx: Quotes):
         symbol: Symbol,
         api: Expr[Api],
         default: Option[Expr[() => ?]],
-        completer: Expr[clip.completion.Completer]
+        completer: Expr[clip.completion.Completer],
+        section: Expr[String]
     )
     case Context(symbol: Symbol)
 
@@ -301,7 +315,8 @@ private class macros(using val qctx: Quotes):
           completer = paramCompleter(
             symbol.termRef.widenTermRefByName,
             '{ clip.derivation.default }
-          )
+          ),
+          section = '{ "" }
         )
       case head :: Nil if head.tpe <:< TypeRepr.of[Api#arg] =>
         // TODO: ideally we'd use `Expr` pattern matching to extract the
@@ -332,6 +347,7 @@ private class macros(using val qctx: Quotes):
         val annotRepeats = annotArgs(3).asExprOf[Boolean]
         val annotReader = annotArgs(4).asExprOf[Api#Reader[?]]
         val annotCompleter = annotArgs(5).asExprOf[clip.completion.Completer]
+        val annotSection = annotArgs(6).asExprOf[String]
 
         val repeats =
           if annotRepeats.asTerm.symbol.name.contains("$default$") then false
@@ -385,7 +401,8 @@ private class macros(using val qctx: Quotes):
           symbol = symbol,
           api = apiExpr,
           default = defaults.get(symbol),
-          completer = completer
+          completer = completer,
+          section = annotSection
         )
       case head :: Nil if head.tpe <:< TypeRepr.of[clip.derivation.context] =>
         ParamInfo.Context(symbol)

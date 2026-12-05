@@ -14,14 +14,11 @@ $ app --help
 Usage: main [options]
 
 Options:
-  --color <mode>
-    Set color mode (auto, always, never)
+  --num <integer>
 
-  --completion <shell>
-    Generate shell completion script
+  --num2 <float>
 
-  --help 
-    Show help message
+  --path <path>
 
   --key-value <string=integer>
 
@@ -29,9 +26,12 @@ Options:
 
   --key-values-map <string=integer>
 
-  --num <integer>
+  --help
+    Show help message
 
-  --num2 <float>
+Other options:
+  --color <mode>
+    Set color mode (auto, always, never)
 
-  --path <path>
-
+  --completion <shell>
+    Generate shell completion script

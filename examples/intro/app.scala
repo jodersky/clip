@@ -33,13 +33,16 @@ Usage: hello [options] name
 
 Simple program that greets NAME for a total of COUNT times.
 
-Options:
-  --color <mode>        Set color mode (auto, always, never)
-  --completion <shell>  Generate shell completion script
-  --count <integer>     Number of greetings
-  --help                Show help message
 Positional arguments:
   name                  Your name
+
+Options:
+  --count <integer>     Number of greetings
+  --help                Show help message
+
+Other options:
+  --color <mode>        Set color mode (auto, always, never)
+  --completion <shell>  Generate shell completion script
 */
 
 // In case of errors, it prints a summary of what is wrong:

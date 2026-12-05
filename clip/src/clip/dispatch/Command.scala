@@ -40,6 +40,9 @@ import clip.getopt
   *     side-effect, such as enabling color output)
   * @param terminal
   *   Whether this command is terminal (i.e., it does not have subcommands)
+  * @param section
+  *   The section under which this command is listed in its parent's help
+  *   message. Commands without a section are listed under "Commands".
   */
 case class Command[-Context, Return](
     name: String,
@@ -49,7 +52,8 @@ case class Command[-Context, Return](
     params: Seq[Param] = Seq(),
     invoke: Invoke[Context, Return],
     eagerInvokes: Seq[InvokeEager[Context]] = Seq(),
-    terminal: Boolean = true
+    terminal: Boolean = true,
+    section: String = ""
 )
 
 type Invoke[-A, +R] = (
@@ -74,16 +78,26 @@ case class ParamHelp(
     names: Seq[String],
     help: String,
     repeats: Boolean,
-    argName: Option[String]
+    argName: Option[String],
+    section: String
 )
 
+/** A parameter of a command.
+  *
+  * @param section
+  *   The section under which this parameter is listed in help messages.
+  *   Parameters without a section are listed under "Options" (named) or
+  *   "Positional arguments" (positional). Parameters in the special
+  *   [[Param.SecondarySection]] are listed last and de-emphasized.
+  */
 case class Param(
     names: Seq[String],
     argName: Option[String] = Some("value"),
     endOfNamed: Boolean = false,
     repeats: Boolean = false,
     help: String = "",
-    completer: clip.completion.Completer = clip.completion.Completer.Empty
+    completer: clip.completion.Completer = clip.completion.Completer.Empty,
+    section: String = ""
 ):
 
   def isFlag = argName.isEmpty
@@ -100,5 +114,14 @@ case class Param(
     names = names,
     help = help,
     repeats = repeats,
-    argName = argName
+    argName = argName,
+    section = section
   )
+
+object Param:
+  /** Section for parameters which are occasionally useful but not central to
+    * a command, such as `--color` or `--completion`. It is always listed last
+    * in help messages, and its entries are de-emphasized.
+    */
+  val SecondarySection = "Other options"
+
