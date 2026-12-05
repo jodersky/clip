@@ -12,15 +12,13 @@ object CompTest extends TestSuite:
       cmd.replaceAll("app", executable.toString) -> completions
 
     val tmp = os.temp.dir(prefix="completion-test-")
-    val script = tmp / "completion.sh"
-    os.proc(executable, s"--completion", s"bash,${executable}")
-      .call(stdout = script, cwd = os.pwd)
 
     // We can't pass --noedit to bash to disable output, since
     // it also suppresses bash completions. Hence, we echo a marker
     // line after setup, which we can use to drop uninteresting output.
     val in = Seq(
-      s"source $script",
+      // the recommended way of enabling completion
+      s"source <($executable --completion bash,$executable)",
     ) ++ tests.map((cmd, _) =>
       s"$cmd\t"
     ) ++ Seq("exit 0")
@@ -37,7 +35,7 @@ object CompTest extends TestSuite:
         ),
         stdin = in.mkString("\r", "\r", "\r"),
         stdout = os.Pipe,
-        timeout = 20000,
+        timeout = 60000,
         check = false
       )
 

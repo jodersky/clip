@@ -53,3 +53,9 @@ def main(args: Array[String]): Unit = clip.main(this, args)
 // $ ./app --set 2 subcmd1 --item b<TAB>
 // banana  blueberry
 // ```
+
+// Note that to provide the context, groups are run while completing, in the
+// same way as when the command itself is run (the final command is not run).
+// Hence, groups should be quick and free of side effects. If a group fails, for
+// example because an argument is invalid, there are no completions. Any output
+// printed by groups or completers is discarded.

@@ -45,6 +45,10 @@ enum InvocationResult[+A]:
 /** Call a command with the given arguments, printing errors to the given output
   * streams.
   *
+  * If the application was started by a shell completion script (see
+  * [[clip.completion.BashCompletion]]), completions for the command line are
+  * printed instead.
+  *
   * @return
   *   exit code: 0 on success, 2 on argument errors, fall through on exceptions
   */
@@ -53,6 +57,8 @@ def invoke(
     args: Iterable[String],
     stderr: java.io.PrintStream = System.err
 ): Int =
+  for code <- completeIfRequested(command, stderr) do return code
+
   val (chain, result) = invokeRaw(command, (), args, stderr)
   val c = Colorizer(stderr)
   def hint() =
@@ -158,8 +164,6 @@ def invokeRaw[Ctx](
     args: Iterable[String],
     stderr: java.io.PrintStream = System.err
 ): (Iterable[Command[?, ?]], InvocationResult[?]) =
-  val completing = sys.env.get("COMPLETE_LAST").isDefined
-
   val it = args.iterator
   val chain = ListBuffer.empty[Command[?, ?]]
   var current: Command[Any, ?] = command.asInstanceOf[Command[Any, ?]]
@@ -170,23 +174,6 @@ def invokeRaw[Ctx](
 
     val paramDecls = current.params.map(_.paramDecl)
     val result = clip.getopt.parse(paramDecls, it)
-
-    // we're completing, and there's no further command to complete, which
-    // means that the parameter to complete is in the current command
-    if completing && result.remainder.isEmpty then
-      val paramName = result.parsed.last._1
-      val param = current.params.find(_.names.contains(paramName)).get
-      val partial = result.parsed.last._2.value.getOrElse("")
-
-      param.completer match
-        case clip.completion.Completer.Dynamic(f) =>
-          val candidates =
-            f.asInstanceOf[(Any, String) => Set[String]](ctx, partial)
-          System.out.println(candidates.mkString("\n"))
-          return (chain, InvocationResult.Success(()))
-        case _ =>
-          // other completers should have been handled by the bash completion scripts themselves
-          return (chain, InvocationResult.Success(()))
 
     val eagerInvokes = current.eagerInvokes.iterator
     while eagerInvokes.hasNext do
@@ -453,51 +440,3 @@ def help2(
     out.println(c.header(section.header + ":"))
     val style: String => String = if section.dim then c.dim else identity
     sideBySide(section.entries, col1Width, termWidth, style, out)
-
-/** Generate a bash completion script for a command and its children
-  * recursively.
-  */
-def generateCompletionRecursively(
-    names: Seq[String],
-    out: java.io.PrintStream,
-    cmd: Command[?, ?]
-): Unit =
-  import scala.collection.mutable as m
-  import clip.completion as c
-
-  val stack = m.Stack.empty[(Seq[String], Command[?, ?])]
-  stack.push(Seq(cmd.name) -> cmd)
-
-  out.println(c.BashCompletion.doc(cmd.name))
-  out.println(c.BashCompletion.utils(cmd.name))
-
-  while stack.nonEmpty do
-    val (chain, current) = stack.pop()
-
-    for child <- current.listChildren() do
-      stack.push((chain :+ child.name) -> child)
-
-    out.println(
-      c.BashCompletion.specs(
-        chain = chain,
-        params = current.params.map: p =>
-          c.ParamInfo(
-            names = p.names,
-            isFlag = p.isFlag,
-            argName = p.argName,
-            repeats = p.repeats,
-            completer = p.completer,
-            help = p.help
-          ),
-        subcommands = current
-          .listChildren()
-          .map: s =>
-            c.SubcommandInfo(
-              name = s.name,
-              help = s.help
-            )
-      )
-    )
-  end while
-
-  out.println(c.BashCompletion.hook(cmd.name, names))

@@ -53,20 +53,19 @@ object StandardEagerParams:
       val completionArgs = args("--completion")
       if completionArgs.nonEmpty then
         val shellArg = completionArgs.headOption.flatMap(_.value)
+        val app = chain.head.name
         val (shell, aliases) = shellArg match
           case Some(s) =>
             val parts = s.split(",", -1)
-            if parts.length == 0 then ("bash", Seq(chain.head.name))
-            else if parts.length == 1 then (parts.head, Seq(chain.head.name))
+            if parts.length == 0 then ("bash", Seq(app))
+            else if parts.length == 1 then (parts.head, Seq(app))
             else (parts.head, parts.tail.toSeq)
-          case None => ("bash", Seq(chain.head.name))
+          case None => ("bash", Seq(app))
 
         shell match
           case "bash" =>
-            clip.dispatch.generateCompletionRecursively(
-              aliases,
-              System.out,
-              chain.last
+            System.out.print(
+              clip.completion.BashCompletion.script(app, aliases)
             )
             EagerResult.Return(InvocationResult.Success(()))
           case other =>
