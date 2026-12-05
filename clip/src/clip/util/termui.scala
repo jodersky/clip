@@ -32,12 +32,15 @@ object ColorMode:
       case Some(_) => true
       case None    => false
 
-  private val _curr = InheritableThreadLocal[ColorMode]()
-  _curr.set(
+  private val default: ColorMode =
     if globalNoColor then ColorMode.Never
     else if globalForceColor then ColorMode.Always
     else ColorMode.Auto
-  )
+
+  // Threads which did not inherit a value (e.g. threads in a pool that were
+  // created before the value was set) fall back to the default.
+  private val _curr = new InheritableThreadLocal[ColorMode]:
+    override def initialValue(): ColorMode = default
 
   /** Set the global color mode.
     *
