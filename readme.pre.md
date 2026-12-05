@@ -31,6 +31,7 @@ on Linux and macOS, x86_64 and arm64.
   - [Eager parameters](#eager-parameters)
 - [Subcommands `app server`, `app fetch`, etc](#subcommands-app-server-app-fetch-etc)
   - [Sharing parameters and values](#sharing-parameters-and-values)
+  - [Global options](#global-options)
   - [Nested subcommands](#nested-subcommands)
 - [Exception handling and error codes](#exception-handling-and-error-codes)
 - [Automatically generated bash completion, with dynamic completions](#automatically-generated-bash-completion-with-dynamic-completions)
@@ -82,6 +83,10 @@ on Linux and macOS, x86_64 and arm64.
 #### Sharing parameters and values
 
 [include:commandvalues]
+
+#### Global options
+
+[include:commandglobal]
 
 #### Nested subcommands
 

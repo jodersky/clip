@@ -164,52 +164,37 @@ def invokeRaw[Ctx](
     args: Iterable[String],
     stderr: java.io.PrintStream = System.err
 ): (Iterable[Command[?, ?]], InvocationResult[?]) =
-  val it = args.iterator
+  // the whole command line is parsed first, so that global parameters can be
+  // given after the subcommands of the command which declares them
+  val parsed = parseChain(command, args.toSeq)
+
+  // commands are then invoked from the top, in the same order in which
+  // arguments are given: errors at a level are only reported once eager
+  // parameters at that level (e.g. --help) have had a chance to run
   val chain = ListBuffer.empty[Command[?, ?]]
-  var current: Command[Any, ?] = command.asInstanceOf[Command[Any, ?]]
   var ctx: Any = context
 
-  while true do
+  for (level, i) <- parsed.levels.zipWithIndex do
+    val current = level.command.asInstanceOf[Command[Any, ?]]
+    val args = parsed.args(i)
     chain += current
-
-    val paramDecls = current.params.map(_.paramDecl)
-    val result = clip.getopt.parse(paramDecls, it)
 
     val eagerInvokes = current.eagerInvokes.iterator
     while eagerInvokes.hasNext do
-      eagerInvokes.next()(chain.toSeq, ctx, result.grouped) match
+      eagerInvokes.next()(chain.toSeq, ctx, args) match
         case EagerResult.Return(r) =>
           return (chain, r)
         case EagerResult.Continue =>
 
-    if current.terminal then
-      result.remainder match
-        case Some((next, _)) =>
-          return (chain, InvocationResult.ParamError(unknown = Seq(next)))
-        case None =>
-          return (chain, current.invoke(chain.toSeq, ctx, result.grouped))
-    else
-      current
-        .asInstanceOf[Command[Any, ?]]
-        .invoke(chain.toSeq, ctx, result.grouped) match
-        case InvocationResult.Success(v) =>
-          ctx = v
-        case err =>
-          return (chain, err)
+    parsed.error match
+      case Some((`i`, err)) => return (chain, err)
+      case _                =>
 
-      result.remainder match
-        case Some((next, _)) if next.startsWith("-") && next != "-" =>
-          // an option which this group doesn't know about, rather than a
-          // subcommand name
-          return (chain, InvocationResult.ParamError(unknown = Seq(next)))
-        case Some((next, args)) =>
-          current.getChild(next) match
-            case Some(child) =>
-              current = child.asInstanceOf[Command[Any, ?]]
-            case None =>
-              return (chain, InvocationResult.UnknownCommand(next))
-        case None =>
-          return (chain, InvocationResult.MissingCommand())
+    current.invoke(chain.toSeq, ctx, args) match
+      case InvocationResult.Success(v) if !current.terminal =>
+        ctx = v
+      case result =>
+        return (chain, result)
 
   sys.error("unreachable")
 end invokeRaw
@@ -346,6 +331,9 @@ private def groupBySection[A](
   * <Custom option section>:
   *   ...
   *
+  * Global options:
+  *   --verbose           Global parameters of the commands above
+  *
   * Other options:
   *   --color <mode>      Set color mode (auto, always, never)
   *   --completion <sh>   Generate shell completion script
@@ -361,11 +349,11 @@ private def groupBySection[A](
   */
 def help2(
     out: java.io.PrintStream,
-    command: Command[?, ?],
-    chain: Iterable[String]
+    chain: Seq[Command[?, ?]]
 ): Unit =
+  val command = chain.last
   val c = Colorizer(out)
-  usage2(out, command, chain)
+  usage2(out, command, chain.map(_.name))
   out.println()
 
   if !command.help.isEmpty() then
@@ -417,6 +405,13 @@ def help2(
   val paramSections =
     for (header, ps) <- paramGroups if ps.nonEmpty
     yield HelpSection(header, ps.map(paramEntry(_, dim = false)))
+  // global parameters of the commands above, which are also accepted here
+  val inherited = scopes(chain).last.collect:
+    case Scoped(param, level) if level < chain.length - 1 => param.paramHelp
+  val globalSection =
+    if inherited.isEmpty then Seq()
+    else Seq(HelpSection("Global options", inherited.map(paramEntry(_, false))))
+
   val secondarySection =
     if secondary.isEmpty then Seq()
     else
@@ -428,7 +423,8 @@ def help2(
         )
       )
 
-  val sections = commandSections ++ paramSections ++ secondarySection
+  val sections =
+    commandSections ++ paramSections ++ globalSection ++ secondarySection
 
   // all sections share the same column width, so that descriptions line up
   val col1Width =

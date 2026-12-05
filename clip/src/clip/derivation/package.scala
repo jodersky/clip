@@ -225,6 +225,10 @@ trait Api extends ReaderApi with clip.completion.CompletionApi:
     *   The section under which this argument is listed in help messages.
     *   Arguments without a section are listed under "Options" or "Positional
     *   arguments".
+    * @param global
+    *   Whether this (named) argument is also accepted after the command's
+    *   subcommands, e.g. `app sub --verbose` for an argument `--verbose` of
+    *   `app`. Its value is still passed to the command which declares it.
     */
   case class arg(
       name: String,
@@ -233,7 +237,8 @@ trait Api extends ReaderApi with clip.completion.CompletionApi:
       repeats: Boolean = false,
       reader: Reader[?] = null, // override reader
       completer: clip.completion.Completer = null, // override completer
-      section: String = ""
+      section: String = "",
+      global: Boolean = false
   ) extends StaticAnnotation
 
   /** Parse a parameter which can be given at most once.

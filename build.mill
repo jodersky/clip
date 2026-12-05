@@ -177,6 +177,7 @@ object examples extends Module:
   object argeager extends ExampleApp
   object commands extends ExampleApp
   object commandvalues extends ExampleApp
+  object commandglobal extends ExampleApp
   object commandnested extends ExampleApp:
     def mainClass = None
   object exceptions extends ExampleApp
@@ -205,6 +206,7 @@ object examples extends Module:
     argeager,
     commands,
     commandvalues,
+    commandglobal,
     commandnested,
     exceptions,
     completion1,

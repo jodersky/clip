@@ -17,11 +17,7 @@ object StandardEagerParams:
     (chain, ctx, args) =>
       val helpRequested = args("--help").nonEmpty
       if helpRequested then
-        clip.dispatch.help2(
-          System.out,
-          chain.last,
-          chain.map(_.name).toSeq
-        )
+        clip.dispatch.help2(System.out, chain)
         EagerResult.Return(InvocationResult.Success(()))
       else EagerResult.Continue
   )

@@ -234,7 +234,8 @@ private class macros(using val qctx: Quotes):
                         },
                         help = ${ arg.help },
                         completer = ${ arg.completer },
-                        section = ${ arg.section }
+                        section = ${ arg.section },
+                        global = ${ arg.global }
                       )
                     }
               )
@@ -261,7 +262,8 @@ private class macros(using val qctx: Quotes):
         api: Expr[Api],
         default: Option[Expr[() => ?]],
         completer: Expr[clip.completion.Completer],
-        section: Expr[String]
+        section: Expr[String],
+        global: Expr[Boolean]
     )
     case Context(symbol: Symbol)
 
@@ -343,7 +345,8 @@ private class macros(using val qctx: Quotes):
             optionalValue.getOrElse(paramTpe),
             '{ clip.derivation.default }
           ),
-          section = '{ "" }
+          section = '{ "" },
+          global = '{ false }
         )
       case head :: Nil if head.tpe <:< TypeRepr.of[Api#arg] =>
         // TODO: ideally we'd use `Expr` pattern matching to extract the
@@ -375,6 +378,7 @@ private class macros(using val qctx: Quotes):
         val annotReader = annotArgs(4).asExprOf[Api#Reader[?]]
         val annotCompleter = annotArgs(5).asExprOf[clip.completion.Completer]
         val annotSection = annotArgs(6).asExprOf[String]
+        val annotGlobal = annotArgs(7).asExprOf[Boolean]
 
         val repeats =
           if annotRepeats.asTerm.symbol.name.contains("$default$") then false
@@ -430,7 +434,8 @@ private class macros(using val qctx: Quotes):
           api = apiExpr,
           default = defaults.get(symbol),
           completer = completer,
-          section = annotSection
+          section = annotSection,
+          global = annotGlobal
         )
       case head :: Nil if head.tpe <:< TypeRepr.of[clip.derivation.context] =>
         ParamInfo.Context(symbol)

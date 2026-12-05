@@ -3,7 +3,6 @@ package clip.dispatch
 import clip.completion.Candidate
 import clip.completion.Completer
 import clip.completion.Completions
-import scala.collection.mutable.ListBuffer
 
 /** Complete the last word of a command line.
   *
@@ -22,85 +21,81 @@ def complete(
     words: Seq[String],
     partial: String
 ): Completions =
-  val chain = ListBuffer.empty[Command[?, ?]]
-  var current: Command[Any, ?] = command.asInstanceOf[Command[Any, ?]]
-  var ctx: Any = ()
-  var remaining = words
+  val parsed = parseChain(command, words)
+  val last = parsed.levels.length - 1
 
-  while true do
-    chain += current
-    val result =
-      clip.getopt.parse(current.params.map(_.paramDecl), remaining.iterator)
+  parsed.error match
+    // a missing subcommand is what is being completed
+    case Some((`last`, InvocationResult.MissingCommand())) =>
+    case Some(_) => return Completions()
+    case None    =>
 
-    result.remainder match
-      case None =>
-        return completeLast(current, ctx, result, remaining, partial)
-      case Some((next, rest)) =>
-        // an unknown argument, or an option this group doesn't know about
-        if current.terminal || next.startsWith("-") && next != "-" then
-          return Completions()
+  // the context passed to the command at each level
+  val contexts = collection.mutable.ArrayBuffer[Any](())
+  for i <- 0 until last do
+    val cmd = parsed.levels(i).command.asInstanceOf[Command[Any, ?]]
+    val chain = parsed.levels.take(i + 1).map(_.command)
+    cmd.invoke(chain, contexts(i), parsed.args(i)) match
+      case InvocationResult.Success(value) => contexts += value
+      case _                               => return Completions()
 
-        current.getChild(next) match
-          case None => return Completions()
-          case Some(child) =>
-            current.invoke(chain.toSeq, ctx, result.grouped) match
-              case InvocationResult.Success(value) => ctx = value
-              case _                               => return Completions()
-            current = child.asInstanceOf[Command[Any, ?]]
-            remaining = rest.toSeq
-  end while
-  sys.error("unreachable")
+  completeLast(parsed.levels(last), contexts.toSeq, partial)
 end complete
 
 /** Complete the last word, given the parsed words of the command it belongs
   * to.
+  *
+  * @param contexts
+  *   the context passed to the command at each level of the chain
   */
 private def completeLast(
-    cmd: Command[?, ?],
-    ctx: Any,
-    result: clip.getopt.ParseResult,
-    words: Seq[String],
+    level: ParsedLevel,
+    contexts: Seq[Any],
     partial: String
 ): Completions =
-  val (named, positional) = cmd.params.partition(_.names.head.startsWith("-"))
-  def param(name: String) = cmd.params.find(_.names.head == name)
+  val cmd = level.command
+  val words = level.input
+  val result = level.result
+  val named = level.scope.filter(_.param.names.head.startsWith("-"))
+  val positional = cmd.params.filterNot(_.names.head.startsWith("-"))
+  def scoped(name: String) = level.scope.find(_.param.names.head == name)
+
+  // complete a value of a parameter, with the context of the command which
+  // declares it
+  def value(s: Scoped, partial: String) =
+    completeValue(s.param, contexts(s.level), partial)
 
   // whether everything that follows is positional
   val onlyPositionals = words.contains("--") ||
-    result.parsed.exists((name, _) => param(name).exists(_.endOfNamed))
+    result.parsed.exists((name, _) => scoped(name).exists(_.param.endOfNamed))
 
   // the last word is an option which expects a value, e.g. `--opt <tab>`
   val pending =
     for
       last <- words.lastOption
       (name, arg) <- result.parsed.lastOption
-      p <- param(name)
-      if p.valueRequired && arg.value.isEmpty && arg.param == last
-    yield p
+      s <- scoped(name)
+      if s.param.valueRequired && arg.value.isEmpty && arg.param == last
+    yield s
 
   pending match
-    case Some(p) => completeValue(p, ctx, partial)
+    case Some(s) => value(s, partial)
     case None if !onlyPositionals && partial.startsWith("-") =>
       val eq = partial.indexOf('=')
       if eq >= 0 then
         // `--opt=value`
         val name = partial.take(eq)
-        named.find(_.names.contains(name)) match
-          case Some(p) if !p.isFlag =>
-            completeValue(p, ctx, partial.drop(eq + 1))
-              .copy(prefix = partial.take(eq + 1))
+        named.find(_.param.names.contains(name)) match
+          case Some(s) if !s.param.isFlag =>
+            value(s, partial.drop(eq + 1)).copy(prefix = partial.take(eq + 1))
           case _ => Completions()
       else
         Completions(
           for
-            p <- named
-            name <- p.names
+            s <- named
+            name <- s.param.names
             if name.startsWith(partial)
-          yield Candidate(
-            name,
-            name + p.value.suffix,
-            p.help
-          )
+          yield Candidate(name, name + s.param.value.suffix, s.param.help)
         )
     case None =>
       // find the positional parameter which the word is for, in the same way
@@ -110,7 +105,8 @@ private def completeLast(
         if pos < positional.length && positional(pos).names.head == name then
           if !positional(pos).repeats then pos += 1
 
-      if pos < positional.length then completeValue(positional(pos), ctx, partial)
+      if pos < positional.length then
+        completeValue(positional(pos), contexts.last, partial)
       else if !cmd.terminal then
         Completions(
           for

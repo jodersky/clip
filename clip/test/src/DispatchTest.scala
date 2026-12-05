@@ -96,7 +96,7 @@ object DispatchTest extends TestSuite:
 
       val buffer = java.io.ByteArrayOutputStream()
       val out = java.io.PrintStream(buffer)
-      clip.dispatch.help2(out, root, Seq("app"))
+      clip.dispatch.help2(out, Seq(root))
       out.flush()
 
       val expected =

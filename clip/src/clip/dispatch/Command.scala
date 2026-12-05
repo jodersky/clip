@@ -117,6 +117,12 @@ enum ArgValue:
   *   Parameters without a section are listed under "Options" (named) or
   *   "Positional arguments" (positional). Parameters in the special
   *   [[Param.SecondarySection]] are listed last and de-emphasized.
+  * @param global
+  *   Whether the (named) parameter is also accepted after the command's
+  *   subcommands, e.g. `app sub --verbose` for a parameter `--verbose` of
+  *   `app`. Its value is still passed to the command which declares it. A
+  *   parameter of a subcommand with a name in common hides a global parameter,
+  *   for that subcommand and its own subcommands.
   */
 case class Param(
     names: Seq[String],
@@ -125,7 +131,8 @@ case class Param(
     repeats: Boolean = false,
     help: String = "",
     completer: clip.completion.Completer = clip.completion.Completer.Empty,
-    section: String = ""
+    section: String = "",
+    global: Boolean = false
 ):
 
   /** The parameter never takes a value */
