@@ -82,13 +82,13 @@ object DispatchTest extends TestSuite:
           Param(List("input"), help = "input help"),
           Param(List("--zz"), help = "zz help"),
           Param(List("--net"), help = "net help", section = "Network"),
-          Param(List("--aa"), argName = None, help = "aa help"),
+          Param(List("--aa"), value = clip.dispatch.ArgValue.Flag, help = "aa help"),
           Param(
             List("--color"),
             help = "color help",
             section = Param.SecondarySection
           ),
-          Param(List("--help"), argName = None, help = "help help")
+          Param(List("--help"), value = clip.dispatch.ArgValue.Flag, help = "help help")
         ),
         invoke = (_, _, _) => InvocationResult.Success(()),
         terminal = false

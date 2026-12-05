@@ -28,7 +28,7 @@ val version = clip.dispatch.EagerParam(
   // the parameter definition
   param = clip.dispatch.Param(
     names = Seq("--version", "-v"),
-    argName = None,
+    value = clip.dispatch.ArgValue.Flag,
     help = "Show application version"
   ),
   // the invocation function: chain is the command chain leading to this

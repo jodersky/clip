@@ -11,7 +11,7 @@ object StandardEagerParams:
     Param(
       names = Seq("--help"),
       help = "Show help message",
-      argName = None,
+      value = ArgValue.Flag,
       repeats = false
     ),
     (chain, ctx, args) =>
@@ -30,7 +30,7 @@ object StandardEagerParams:
     Param(
       names = Seq("--version"),
       help = "Show version information",
-      argName = None,
+      value = ArgValue.Flag,
       repeats = false
     ),
     (chain, ctx, args) =>
@@ -45,7 +45,7 @@ object StandardEagerParams:
     Param(
       names = Seq("--completion"),
       help = "Generate shell completion script",
-      argName = Some("shell"),
+      value = ArgValue.Required("shell"),
       repeats = false,
       section = Param.SecondarySection
     ),
@@ -82,7 +82,7 @@ object StandardEagerParams:
     Param(
       names = Seq("--color"),
       help = "Set color mode (auto, always, never)",
-      argName = Some("mode"),
+      value = ArgValue.Required("mode"),
       repeats = false,
       completer = clip.Completer.OneOf(Seq("auto", "always", "never")),
       section = Param.SecondarySection

@@ -382,7 +382,7 @@ def help2(
         val short =
           if long.length == 2 then ""
           else param.names.find(_.length == 2).getOrElse("")
-        val argname = param.argName.map(n => s" <$n>").getOrElse("")
+        val argname = param.value.suffix
         val prefix = if short != "" then s"$short, " else ""
         val plain = s"  $prefix$long$argname"
         val styled =

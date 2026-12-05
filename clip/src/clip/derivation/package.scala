@@ -236,35 +236,41 @@ trait Api extends ReaderApi with clip.completion.CompletionApi:
       section: String = ""
   ) extends StaticAnnotation
 
+  /** Parse a parameter which can be given at most once.
+    *
+    * @param bare
+    *   The value of the parameter if it is given without a value (e.g. `true`
+    *   for `--verbose`). If empty, a value is required.
+    */
   def parseSingleParam[P](
-      flag: Boolean,
       name: String,
       args: Iterable[clip.getopt.Arg],
       reader: Reader[P],
-      default: Option[() => P]
+      default: Option[() => P],
+      bare: Option[P]
   ): InvocationResult[P] =
-    def read(nameUsed: String, argOpt: Option[String]): InvocationResult[P] =
-      val arg: String = argOpt match
-        case Some(s)      => s
-        case None if flag => "true"
-        case None         =>
-          return InvocationResult.ParamError(invalid =
-            Seq((nameUsed, "argument expected"))
-          )
-      reader.read(arg) match
-        case ReadResult.Error(msg) =>
-          InvocationResult.ParamError(invalid = Seq((nameUsed, msg)))
-        case ReadResult.Success(a) =>
-          InvocationResult.Success(a)
-
-    if args.isEmpty && default.isDefined then
-      InvocationResult.Success(default.get())
-    else if args.isEmpty then InvocationResult.ParamError(missing = Seq(name))
+    if args.isEmpty then
+      default match
+        case Some(d) => InvocationResult.Success(d())
+        case None    => InvocationResult.ParamError(missing = Seq(name))
     else if args.size > 1 then
       InvocationResult.ParamError(invalid = Seq((name, "too many arguments")))
     else
       val arg = args.head
-      read(arg.param, arg.value)
+      arg.value match
+        case None =>
+          bare match
+            case Some(value) => InvocationResult.Success(value)
+            case None =>
+              InvocationResult.ParamError(invalid =
+                Seq((arg.param, "argument expected"))
+              )
+        case Some(value) =>
+          reader.read(value) match
+            case ReadResult.Error(msg) =>
+              InvocationResult.ParamError(invalid = Seq((arg.param, msg)))
+            case ReadResult.Success(a) =>
+              InvocationResult.Success(a)
 
   def parseRepeatedParam[Elem, Col](
       flag: Boolean,

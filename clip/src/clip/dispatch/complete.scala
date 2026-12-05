@@ -75,7 +75,7 @@ private def completeLast(
       last <- words.lastOption
       (name, arg) <- result.parsed.lastOption
       p <- param(name)
-      if !p.isFlag && arg.value.isEmpty && arg.param == last
+      if p.valueRequired && arg.value.isEmpty && arg.param == last
     yield p
 
   pending match
@@ -98,7 +98,7 @@ private def completeLast(
             if name.startsWith(partial)
           yield Candidate(
             name,
-            name + p.argName.map(a => s" <$a>").getOrElse(""),
+            name + p.value.suffix,
             p.help
           )
         )

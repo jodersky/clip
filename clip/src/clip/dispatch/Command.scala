@@ -78,12 +78,40 @@ case class ParamHelp(
     names: Seq[String],
     help: String,
     repeats: Boolean,
-    argName: Option[String],
+    value: ArgValue,
     section: String
 )
 
+/** Whether a named parameter takes a value, and the name of that value as shown
+  * in help messages. Positional parameters always take a value.
+  */
+enum ArgValue:
+  /** No value, e.g. `--verbose`. A value can still be given with `=`, e.g.
+    * `--verbose=false`.
+    */
+  case Flag
+
+  /** An optional value, which can only be given with `=`, e.g. `--jobs` or
+    * `--jobs=4`. (`--jobs 4` would be ambiguous with a positional argument.)
+    */
+  case Optional(name: String)
+
+  /** A required value, given with `=` or as the next argument, e.g. `--count 2`
+    * or `--count=2`.
+    */
+  case Required(name: String)
+
+  /** How the value is shown after a parameter's name, e.g. ` <integer>` */
+  def suffix: String = this match
+    case Flag           => ""
+    case Optional(name) => s"[=<$name>]"
+    case Required(name) => s" <$name>"
+
 /** A parameter of a command.
   *
+  * @param value
+  *   Whether a named parameter takes a value (ignored for positional
+  *   parameters, except for the value's name)
   * @param section
   *   The section under which this parameter is listed in help messages.
   *   Parameters without a section are listed under "Options" (named) or
@@ -92,7 +120,7 @@ case class ParamHelp(
   */
 case class Param(
     names: Seq[String],
-    argName: Option[String] = Some("value"),
+    value: ArgValue = ArgValue.Required("value"),
     endOfNamed: Boolean = false,
     repeats: Boolean = false,
     help: String = "",
@@ -100,12 +128,18 @@ case class Param(
     section: String = ""
 ):
 
-  def isFlag = argName.isEmpty
+  /** The parameter never takes a value */
+  def isFlag = value == ArgValue.Flag
+
+  /** The parameter needs a value, which may be given as the next argument */
+  def valueRequired = value.isInstanceOf[ArgValue.Required]
 
   def paramDecl = clip.getopt.ParamDecl(
     name = names.head,
     aliases = names.tail,
-    flag = argName.isEmpty,
+    // the parser only needs to know whether to take the next argument as the
+    // value; values given with `=` are always accepted
+    flag = !valueRequired,
     endOfNamed = endOfNamed,
     repeats = repeats
   )
@@ -114,7 +148,7 @@ case class Param(
     names = names,
     help = help,
     repeats = repeats,
-    argName = argName,
+    value = value,
     section = section
   )
 

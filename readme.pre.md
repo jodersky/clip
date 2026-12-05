@@ -26,6 +26,7 @@ on Linux and macOS, x86_64 and arm64.
 - [Annotation-based commands](#annotation-based-commands)
 - [Parameter annotations](#parameter-annotations)
   - [Repeated parameters](#repeated-parameters)
+  - [Optional values](#optional-values)
   - [Parameter types](#parameter-types)
   - [Eager parameters](#eager-parameters)
 - [Subcommands `app server`, `app fetch`, etc](#subcommands-app-server-app-fetch-etc)
@@ -59,6 +60,10 @@ on Linux and macOS, x86_64 and arm64.
 #### Repeated parameters
 
 [include:argrepeated]
+
+#### Optional values
+
+[include:argoptional]
 
 #### Parameter types
 

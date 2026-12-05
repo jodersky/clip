@@ -263,6 +263,39 @@ object DerivationTest extends TestSuite:
       )
 
 // for some reason we can't put an object containing a `given` inside a test
+
+    test("optional value"):
+      object Container:
+        @clip.command()
+        def foo(name: String, jobs: Boolean | Int = false): (Boolean | Int, String) =
+          (jobs, name)
+
+        @clip.command()
+        def bar(@clip.arg("--j") jobs: Int | Boolean = false): Int | Boolean = jobs
+
+        val cmds = clip.derivation.subcommandsFor(this)
+
+      val foo = Container.cmds.find(_.name == "foo").get
+      val bar = Container.cmds.find(_.name == "bar").get
+      import clip.dispatch.InvocationResult.*
+
+      assert(testInvoke(foo, List("a")) == Success((false, "a")))
+      // a bare --jobs doesn't take the next argument as its value
+      assert(testInvoke(foo, List("--jobs", "a")) == Success((true, "a")))
+      assert(testInvoke(foo, List("a", "--jobs")) == Success((true, "a")))
+      assert(testInvoke(foo, List("--jobs=4", "a")) == Success((4, "a")))
+      assert(testInvoke(foo, List("--jobs=x", "a")).isInstanceOf[ParamError])
+      // an empty value is read like any other
+      assert(testInvoke(foo, List("--jobs=", "a")).isInstanceOf[ParamError])
+
+      assert(testInvoke(bar, List()) == Success(false))
+      assert(testInvoke(bar, List("--j")) == Success(true))
+      assert(testInvoke(bar, List("--j=2")) == Success(2))
+
+      val jobs = foo.params.find(_.names.head == "--jobs").get
+      assert(jobs.value == clip.dispatch.ArgValue.Optional("integer"))
+      assert(jobs.value.suffix == "[=<integer>]")
+
 object CustomArgReaderContainer:
   given clip.derivation.default.Reader[Int] with
     def read(arg: String) =
@@ -279,4 +312,3 @@ object CustomArgApi extends clip.derivation.Api:
     def read(arg: String) =
       clip.derivation.ReadResult.Success(arg.toInt * 2)
     def typeName = "<double-int>"
-

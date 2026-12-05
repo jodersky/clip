@@ -171,6 +171,7 @@ object examples extends Module:
   object minimal extends ExampleApp
   object argannots extends ExampleApp
   object argrepeated extends ExampleApp
+  object argoptional extends ExampleApp
   object argtypes extends ExampleApp
   object argtypes2 extends ExampleApp
   object argeager extends ExampleApp
@@ -198,6 +199,7 @@ object examples extends Module:
     minimal,
     argannots,
     argrepeated,
+    argoptional,
     argtypes,
     argtypes2,
     argeager,

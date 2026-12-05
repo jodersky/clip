@@ -34,14 +34,19 @@ object CompletionTest extends TestSuite:
       ),
       Param(
         Seq("--item", "-i"),
-        argName = Some("item"),
+        value = clip.dispatch.ArgValue.Required("item"),
         help = "An item",
         completer = Completer.Dynamic[String]((ctx, partial) =>
           Seq(s"$ctx-1", s"$ctx-2", "other").filter(_.startsWith(partial))
         )
       ),
-      Param(Seq("--all"), argName = None, help = "Everything"),
-      Param(Seq("--out"), argName = Some("file"), completer = Completer.Default)
+      Param(Seq("--all"), value = clip.dispatch.ArgValue.Flag, help = "Everything"),
+      Param(Seq("--out"), value = clip.dispatch.ArgValue.Required("file"), completer = Completer.Default),
+      Param(
+        Seq("--jobs"),
+        value = clip.dispatch.ArgValue.Optional("n"),
+        completer = Completer.OneOf(Seq("1", "2"))
+      )
     ),
     invoke = (_, _, _) => InvocationResult.Success(())
   )
@@ -50,7 +55,7 @@ object CompletionTest extends TestSuite:
     name = "app",
     listChildren = () => Seq(list, show),
     getChild = Map("list" -> list, "show" -> show).get,
-    params = Seq(Param(Seq("--set"), argName = Some("int"))),
+    params = Seq(Param(Seq("--set"), value = clip.dispatch.ArgValue.Required("int"))),
     invoke = (_, _, args) =>
       val set = args("--set").headOption.flatMap(_.value).getOrElse("x")
       if set == "fail" then InvocationResult.ParamError(invalid = Seq(("--set", "")))
@@ -81,8 +86,8 @@ object CompletionTest extends TestSuite:
 
     test("option names"):
       assert(values("app -") == Seq("--set"))
-      assert(values("app show --") == Seq("--item", "--all", "--out"))
-      assert(values("app show -") == Seq("--item", "-i", "--all", "--out"))
+      assert(values("app show --") == Seq("--item", "--all", "--out", "--jobs"))
+      assert(values("app show -") == Seq("--item", "-i", "--all", "--out", "--jobs"))
       assert(values("app show --a") == Seq("--all"))
       // options are not offered unless asked for
       assert(values("app show first ") == Seq("more"))
@@ -117,6 +122,18 @@ object CompletionTest extends TestSuite:
       assert(values("app show -i ") == Seq("x-1", "x-2", "other"))
       assert(values("app show --item o") == Seq("other"))
       assert(values("app show --all ") == Seq("first"))
+
+    test("optional values"):
+      // the value of --jobs can only be given after '=', so the next word is a
+      // positional argument
+      assert(values("app show --jobs ") == Seq("first"))
+      assert(values("app show --jobs=") == Seq("1", "2"))
+      assert(values("app show --jobs first ") == Seq("more"))
+      val (words, partial) = clip.completion.splitLine("app show --j")
+      assert(
+        clip.dispatch.complete(app, words.drop(1), partial).candidates ==
+          Seq(Candidate("--jobs", "--jobs[=<n>]"))
+      )
 
     test("option values after ="):
       val (words, partial) = clip.completion.splitLine("app show --item=x")

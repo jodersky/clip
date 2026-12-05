@@ -72,7 +72,14 @@ private class macros(using val qctx: Quotes):
     else if tpe =:= TypeRepr.of[Double] then Literal(DoubleConstant(0.0))
     else if tpe =:= TypeRepr.of[Char] then Literal(CharConstant('\u0000'))
     else if tpe =:= TypeRepr.of[Boolean] then Literal(BooleanConstant(false))
-    else Literal(NullConstant())
+    else
+      tpe.dealias match
+        // `Boolean | T`, for which null is not a valid value if T is a value
+        // type
+        case OrType(l, r)
+            if l =:= TypeRepr.of[Boolean] || r =:= TypeRepr.of[Boolean] =>
+          Literal(BooleanConstant(false))
+        case _ => Literal(NullConstant())
 
   /** What is known statically about a command/group method
     *
@@ -207,9 +214,18 @@ private class macros(using val qctx: Quotes):
                     '{
                       clip.dispatch.Param(
                         names = Seq(${ arg.name }) ++ ${ arg.aliases },
-                        argName = ${
-                          if arg.flag then '{ None }
-                          else '{ Some(${ arg.reader }.typeName) }
+                        value = ${
+                          if arg.optionalValue.isDefined then
+                            '{
+                              clip.dispatch.ArgValue
+                                .Optional(${ arg.reader }.typeName)
+                            }
+                          else if arg.flag then '{ clip.dispatch.ArgValue.Flag }
+                          else
+                            '{
+                              clip.dispatch.ArgValue
+                                .Required(${ arg.reader }.typeName)
+                            }
                         },
                         endOfNamed = false,
                         repeats = ${
@@ -239,6 +255,8 @@ private class macros(using val qctx: Quotes):
         reader: Expr[Api#Reader[?]],
         collectionFactory: Option[Expr[scala.collection.Factory[?, ?]]],
         flag: Boolean,
+        // for parameters of type `Boolean | T`, whose value is optional: T
+        optionalValue: Option[TypeRepr],
         symbol: Symbol,
         api: Expr[Api],
         default: Option[Expr[() => ?]],
@@ -288,6 +306,14 @@ private class macros(using val qctx: Quotes):
         case _ =>
           '{ clip.completion.Completer.Empty }
 
+    val paramTpe = symbol.termRef.widenTermRefByName
+
+    // `Boolean | T` (in any order) declares a parameter with an optional value
+    val optionalValue: Option[TypeRepr] = paramTpe.dealias match
+      case OrType(l, r) if l =:= TypeRepr.of[Boolean] => Some(r)
+      case OrType(l, r) if r =:= TypeRepr.of[Boolean] => Some(l)
+      case _                                          => None
+
     val annots = symbol.annotations.collect:
       case annot if annot.tpe <:< TypeRepr.of[Api#arg]                 => annot
       case annot if annot.tpe <:< TypeRepr.of[clip.derivation.context] =>
@@ -303,17 +329,18 @@ private class macros(using val qctx: Quotes):
           aliases = '{ Seq() },
           help = '{ "" },
           reader = elemReader(
-            symbol.termRef.widenTermRefByName,
+            optionalValue.getOrElse(paramTpe),
             '{ clip.derivation.default },
             false
           ),
           collectionFactory = None,
-          flag = symbol.termRef.widenTermRefByName <:< TypeRepr.of[Boolean],
+          flag = paramTpe <:< TypeRepr.of[Boolean],
+          optionalValue = optionalValue,
           symbol = symbol,
           api = '{ clip.derivation.default },
           default = defaults.get(symbol),
           completer = paramCompleter(
-            symbol.termRef.widenTermRefByName,
+            optionalValue.getOrElse(paramTpe),
             '{ clip.derivation.default }
           ),
           section = '{ "" }
@@ -379,7 +406,7 @@ private class macros(using val qctx: Quotes):
                 symbol.pos.get
               )
               (symbol.termRef.widenTermRefByName, None)
-        else (symbol.termRef.widenTermRefByName, None)
+        else (optionalValue.getOrElse(paramTpe), None)
 
         val reader: Expr[Api#Reader[?]] =
           if annotReader.asTerm.symbol.name.contains("$default$") then
@@ -398,6 +425,7 @@ private class macros(using val qctx: Quotes):
           reader = reader,
           collectionFactory = colFactoryOpt,
           flag = symbol.termRef.widen <:< TypeRepr.of[Boolean],
+          optionalValue = if repeats then None else optionalValue,
           symbol = symbol,
           api = apiExpr,
           default = defaults.get(symbol),
@@ -499,11 +527,18 @@ private class macros(using val qctx: Quotes):
                             '{
                               val api = ${ arg.api }
                               api.parseSingleParam[t](
-                                flag = ${ Expr(arg.flag) },
                                 name = ${ arg.name },
                                 args = args(${ arg.name }),
+                                // for `Boolean | T`, this is the reader for T,
+                                // which is a valid reader for the union
                                 reader =
                                   ${ arg.reader }.asInstanceOf[api.Reader[t]],
+                                // the value if given without one, e.g. `--verbose`
+                                bare = ${
+                                  if arg.flag || arg.optionalValue.isDefined
+                                  then '{ Some(true.asInstanceOf[t]) }
+                                  else '{ None }
+                                },
                                 default = ${
                                   arg.default match
                                     case Some(defExpr) =>
