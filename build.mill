@@ -112,6 +112,17 @@ object nativeexamples extends Module:
         "PATH" -> s"${self.linkApp().path}:${sys.env("PATH")}"
       )
 
+  // native build of examples/completion1, used to record its gif: completion
+  // starts the app on every <TAB>, which is only instant with Scala Native
+  object completion extends ScalaNativeModule:
+    def scalaNativeVersion = scalaNative
+    def scalaVersion = scala3
+    def moduleDeps = Seq(clip.native)
+    def nativeLinkStubs = true
+    def sources = Task.Sources(
+      moduleDir / os.up / os.up / "examples" / "completion1"
+    )
+
   object basic extends ExampleApp
   object commands extends ExampleApp
   object intro extends ExampleApp

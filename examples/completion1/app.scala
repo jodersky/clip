@@ -62,6 +62,8 @@ def main(args: Array[String]): Unit = clip.main(this, args)
 // bar  baz
 // ```
 
+// ![tab completion](examples/completion1/completion.gif)
+
 // The completion script is short and the same for every application: it only
 // forwards the command line to your application, which parses it with the same
 // code that is used when the command runs, and prints the completions. This
